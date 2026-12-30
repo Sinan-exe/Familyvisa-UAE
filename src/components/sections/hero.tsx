@@ -141,7 +141,6 @@ export function Hero() {
               </label>
             ))}
           </fieldset>
-          {/* TODO: point at the calculator once that section exists. */}
           <a
             href="#calculator"
             className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-palm ps-5 pe-6 font-medium whitespace-nowrap text-white transition-[background-color,scale] duration-150 ease-out hover:bg-palm-deep active:scale-[0.97]"

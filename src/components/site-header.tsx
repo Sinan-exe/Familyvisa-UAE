@@ -21,7 +21,9 @@ export function SiteHeader() {
 
       <nav aria-label="Main" className="flex items-center gap-1">
         {[
-          ["New visa", "#new-visa"],
+          ["New visa", "#plan"],
+          ["Cost", "#calculator"],
+          ["Documents", "#documents"],
           ["Renew visa", "#renew-visa"],
         ].map(([label, href]) => (
           <a

@@ -27,6 +27,12 @@
   --font-sans: var(--font-inter);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -109,6 +115,100 @@ body {
 .sticker-out {
   opacity: 0;
   transform: scale(0.6) rotate(-24deg);
+}
+
+/* Arrival planner: the sky behind the plane. */
+.planner-sky {
+  background: linear-gradient(in oklab, #bfe3f7, #e2f3f6 60%, #fbeedd);
+}
+
+/* A numbered stage on the strip. The number matches the step below it. */
+.planner-block {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The plane sticker is drawn separately, on top of this invisible thumb. */
+.planner-range {
+  left: -2.5rem;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.planner-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 5rem;
+  height: 5rem;
+  background: transparent;
+  cursor: grab;
+}
+
+.planner-range::-moz-range-thumb {
+  width: 5rem;
+  height: 5rem;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+.planner-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+.planner-range:focus-visible {
+  outline: none;
+}
+
+.planner-range:focus-visible + div img {
+  outline: 2px solid var(--color-palm);
+  outline-offset: 2px;
+  border-radius: 1.5rem;
+}
+
+/* Torn paper edge. The shadow sits on the parent, because a mask would clip it. */
+.receipt {
+  background: #fff;
+  border-radius: 0.75rem 0.75rem 0 0;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 1.25rem
+      0.625rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 0.6rem) no-repeat;
+}
+
+.receipt-shadow {
+  filter: drop-shadow(0 1px 1px rgb(14 47 32 / 0.08)) drop-shadow(0 18px 24px rgb(14 47 32 / 0.12));
+}
+
+/* Paper note */
+.note {
+  box-shadow:
+    0 1px 1px rgb(14 47 32 / 0.1),
+    0 6px 12px -6px rgb(14 47 32 / 0.25);
+}
+
+.closing-sky {
+  background: linear-gradient(in oklab, var(--color-mist), #cdeafa 45%, #fbe6cb);
+}
+
+.planner-glide {
+  transition:
+    left 500ms var(--ease-out),
+    width 500ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-glide {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
