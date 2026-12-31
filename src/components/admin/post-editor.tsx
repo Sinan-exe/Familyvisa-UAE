@@ -122,7 +122,7 @@ export function PostEditor({ post, site }: { post?: PostDraft; site: SiteData })
           </Field>
           <Field
             label="Web address"
-            hint={post?.status === "published" ? "Links people already have stop working if you change this." : `familyvisauae.ae/blogs/${address}`}
+            hint={post?.status === "published" ? "If you change this, the old address keeps working and leads here." : `familyvisauae.ae/blogs/${address}`}
           >
             <input
               name="slug"
@@ -140,7 +140,10 @@ export function PostEditor({ post, site }: { post?: PostDraft; site: SiteData })
             <textarea name="excerpt" rows={2} maxLength={400} value={excerpt} onChange={(event) => setExcerpt(event.target.value)} className={inputClass} />
           </Field>
           <div>
-            <p className="mb-1.5 font-medium">Cover picture</p>
+            <p className="font-medium">Cover picture</p>
+            <p className="mb-2 text-[0.9375rem] text-ink-soft">
+              Use one with the title written on it. The article page shows the picture in place of the title.
+            </p>
             {cover && (
               <Image src={cover} alt="Cover picture" width={640} height={360} className="mb-3 aspect-video w-full max-w-sm rounded-xl object-cover" />
             )}
@@ -216,8 +219,8 @@ export function PostEditor({ post, site }: { post?: PostDraft; site: SiteData })
           className={`${inputClass} leading-relaxed`}
         />
         {view === "preview" && (
-          <div className="min-h-60 rounded-lg border border-line px-5 py-6">
-            {body.trim() ? <PostBody>{body}</PostBody> : <p className="text-ink-soft">Nothing written yet.</p>}
+          <div className="min-h-60 overflow-hidden rounded-lg border border-line py-6">
+            {body.trim() ? <PostBody>{body}</PostBody> : <p className="px-5 text-ink-soft">Nothing written yet.</p>}
           </div>
         )}
       </Panel>

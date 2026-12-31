@@ -13,6 +13,7 @@ import {
   Menu,
   Newspaper,
   Receipt,
+  Search,
   Tag,
   Users,
   X,
@@ -36,6 +37,7 @@ const GROUPS: { title: string; links: { href: string; label: string; icon: Lucid
       { href: "/admin/business", label: "Business info", icon: Building2 },
       { href: "/admin/pages", label: "Pages", icon: FileText },
       { href: "/admin/blog", label: "Blog", icon: Newspaper },
+      { href: "/admin/seo", label: "SEO", icon: Search },
     ],
   },
 ];

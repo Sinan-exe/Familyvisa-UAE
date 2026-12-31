@@ -82,3 +82,13 @@ export function fill(text: string, data: SiteData) {
     text,
   );
 }
+
+/** One spelling for an address on this site: "blogs/My%20Post/" and "/blogs/My Post" become the same. */
+export function cleanPath(path: string) {
+  try {
+    const { pathname } = new URL(`${SITE_URL}/${decodeURI(path).replace(/^\/+/, "")}`);
+    return pathname.replace(/\/+$/, "") || "/";
+  } catch {
+    return null;
+  }
+}

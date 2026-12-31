@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { COMPANY, VISA_PAGES } from "@/lib/site";
-import { getPosts, getSiteData } from "@/lib/site-data";
+import { getSiteData } from "@/lib/site-data";
 
 const COLUMNS: { title: string; external?: boolean; links: [label: string, href: string][] }[] = [
   {
@@ -23,6 +23,7 @@ const COLUMNS: { title: string; external?: boolean; links: [label: string, href:
       ["Who does what", "/#help"],
       ["Google reviews", "/#reviews"],
       ["What if…", "/#questions"],
+      ["Blog", "/blogs"],
     ],
   },
   {
@@ -38,7 +39,7 @@ const COLUMNS: { title: string; external?: boolean; links: [label: string, href:
 ];
 
 export async function SiteFooter() {
-  const [{ info }, posts] = await Promise.all([getSiteData(), getPosts()]);
+  const { info } = await getSiteData();
   const phoneHref = `tel:${info.phone.replace(/[^+\d]/g, "")}`;
   const CONTACT = [
     { label: "Call us", href: phoneHref, icon: Phone },
@@ -62,11 +63,6 @@ export async function SiteFooter() {
                       </FooterLink>
                     </li>
                   ))}
-                  {title === "Good to know" && posts.length > 0 && (
-                    <li>
-                      <FooterLink href="/blogs">Blog</FooterLink>
-                    </li>
-                  )}
                 </ul>
               </div>
             ))}

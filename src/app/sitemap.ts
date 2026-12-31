@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: SITE_URL },
     ...VISA_PAGES.map(({ href }) => ({ url: SITE_URL + href })),
-    ...(posts.length > 0 ? [{ url: `${SITE_URL}/blogs`, lastModified: posts[0].published_at }] : []),
+    { url: `${SITE_URL}/blogs`, lastModified: posts[0]?.published_at },
     ...posts.map(({ slug, updated_at }) => ({ url: `${SITE_URL}/blogs/${slug}`, lastModified: updated_at })),
   ];
 }

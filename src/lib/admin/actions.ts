@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { MEMBERS } from "@/components/sections/hero-data";
-import { TOKENS, type Faq } from "@/lib/site";
+import { dubaiDate } from "@/lib/dates";
+import { cleanPath, TOKENS, type Faq } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { getStaff, requireStaff } from "./auth";
 import {
@@ -18,7 +19,7 @@ import {
   text,
   type ActionResult,
 } from "./form";
-import { LEAD_SOURCES, LEAD_STATUSES, QUOTE_STATUSES, type QuoteItem } from "./types";
+import { LEAD_SOURCES, LEAD_STATUSES, QUOTE_STATUSES, TASK_KINDS, type QuoteItem } from "./types";
 
 type Staff = NonNullable<Awaited<ReturnType<typeof getStaff>>>;
 
@@ -358,6 +359,13 @@ export async function savePage(form: FormData) {
 
 // Blog
 
+/** Keeps old links and Google rankings working when an article’s address changes. */
+async function moveAddress(supabase: Staff["supabase"], from: string, to: string) {
+  await supabase.from("redirects").delete().eq("from_path", to).throwOnError();
+  await supabase.from("redirects").update({ to_path: to }).eq("to_path", from).throwOnError();
+  await supabase.from("redirects").upsert({ from_path: from, to_path: to }, { onConflict: "from_path" }).throwOnError();
+}
+
 export async function savePost(form: FormData) {
   return asStaff(async ({ supabase }) => {
     const publish = text(form, "status") === "published";
@@ -382,7 +390,7 @@ export async function savePost(form: FormData) {
 
     const id = text(form, "id") ? recordId(form) : null;
     const existing = id
-      ? (await supabase.from("posts").select("published_at").eq("id", id).throwOnError()).data
+      ? (await supabase.from("posts").select("published_at, slug, status").eq("id", id).throwOnError()).data
       : null;
     if (id) mustExist(existing);
     // The date is set the first time it goes live and kept after that.
@@ -396,6 +404,10 @@ export async function savePost(form: FormData) {
     if (error) throw error;
     mustExist(data);
 
+    if (existing?.[0].status === "published" && existing[0].slug !== slug) {
+      await moveAddress(supabase, `/blogs/${existing[0].slug}`, `/blogs/${slug}`);
+    }
+
     refreshSite();
     if (!id) redirect(`/admin/blog/${data[0].id}`);
     return { ok: publish ? "Article is live" : "Draft saved" };
@@ -407,5 +419,169 @@ export async function deletePost(form: FormData) {
     await supabase.from("posts").delete().eq("id", recordId(form)).throwOnError();
     refreshSite();
     redirect("/admin/blog");
+  });
+}
+
+// SEO
+
+/** Every address visitors can open. */
+async function livePaths(supabase: Staff["supabase"]) {
+  const [pages, posts] = await Promise.all([
+    supabase.from("pages").select("path").throwOnError(),
+    supabase.from("posts").select("slug").eq("status", "published").throwOnError(),
+  ]);
+  return [...pages.data.map(({ path }) => String(path)), ...posts.data.map(({ slug }) => `/blogs/${slug}`)];
+}
+
+async function chosenPath(supabase: Staff["supabase"], form: FormData, field: string) {
+  const path = text(form, field);
+  if (!(await livePaths(supabase)).includes(path)) throw new FormError("Choose a page from the list.");
+  return path;
+}
+
+export async function addKeyword(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    const phrase = required(form, "phrase", "Keyword", 100).replace(/\s+/g, " ");
+    if (phrase.length < 2) throw new FormError("Enter a longer keyword.");
+    const { error } = await supabase.from("keywords").insert({ phrase, path: await chosenPath(supabase, form, "path") });
+    if (error?.code === "23505") throw new FormError("You’re already tracking this keyword.");
+    if (error) throw error;
+    revalidatePath("/admin/seo", "layout");
+    return { ok: "Keyword added" };
+  });
+}
+
+export async function deleteKeyword(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    await supabase.from("keywords").delete().eq("id", recordId(form)).throwOnError();
+    revalidatePath("/admin/seo", "layout");
+    return { ok: "Keyword deleted" };
+  });
+}
+
+/** Saves the positions that were filled in. Empty ones are left alone. */
+export async function savePositions(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    const checked_on = date(form, "checked_on", "Checked on");
+    if (!checked_on) throw new FormError("Choose the day you checked.");
+    if (checked_on > dubaiDate()) throw new FormError("The day you checked can’t be in the future.");
+    const { data: keywords } = await supabase.from("keywords").select("id, phrase").throwOnError();
+    const rows = keywords.flatMap(({ id, phrase }) => {
+      const value = text(form, `position-${id}`);
+      if (!value) return [];
+      if (!/^\d{1,3}$/.test(value)) throw new FormError(`Enter a whole number for “${phrase}”, or 0 if you didn’t find it.`);
+      const position = Number(value);
+      return [{ keyword_id: id, checked_on, position: position >= 1 && position <= 100 ? position : null }];
+    });
+    if (rows.length === 0) throw new FormError("Enter at least one position.");
+    await supabase.from("keyword_ranks").upsert(rows, { onConflict: "keyword_id,checked_on" }).throwOnError();
+    revalidatePath("/admin/seo", "layout");
+    return { ok: rows.length === 1 ? "1 position saved" : `${rows.length} positions saved` };
+  });
+}
+
+export async function addTask(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    const url = optional(form, "url", "Link", 500);
+    if (url && !/^https?:\/\/\S+$/.test(url)) throw new FormError("Paste the whole link, starting with https://");
+    await supabase
+      .from("seo_tasks")
+      .insert({
+        title: required(form, "title", "What to do", 200),
+        kind: choice(form, "kind", TASK_KINDS),
+        url,
+        note: optional(form, "note", "Note", 2000),
+        due_on: date(form, "due_on", "Do it by"),
+        done_on: text(form, "done") ? dubaiDate() : null,
+      })
+      .throwOnError();
+    revalidatePath("/admin/seo", "layout");
+    return { ok: "Task added" };
+  });
+}
+
+export async function finishTask(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    const { data } = await supabase
+      .from("seo_tasks")
+      .update({ done_on: text(form, "undo") ? null : dubaiDate() })
+      .eq("id", recordId(form))
+      .select("id")
+      .throwOnError();
+    mustExist(data);
+    revalidatePath("/admin/seo", "layout");
+    return { ok: "Saved" };
+  });
+}
+
+export async function deleteTask(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    await supabase.from("seo_tasks").delete().eq("id", recordId(form)).throwOnError();
+    revalidatePath("/admin/seo", "layout");
+    return { ok: "Task deleted" };
+  });
+}
+
+/** Turns a pasted address into the part after familyvisauae.ae. */
+function oldPath(line: string) {
+  const address = line.replace(/^(https?:\/\/)?(www\.)?familyvisauae\.ae(?=\/|$)/i, "");
+  if (/^https?:/i.test(address)) throw new FormError(`${line} is on another website. Only familyvisauae.ae addresses work here.`);
+  if (/[?#]/.test(address)) throw new FormError(`Remove everything from the ? or # in ${line}`);
+  const path = cleanPath(address);
+  if (!path || path === "/" || path.length > 300) throw new FormError(`${line} isn’t an old page’s address.`);
+  if (/^\/(admin|quote|_next|api)(\/|$)/.test(path)) throw new FormError(`${path} is used by the website itself.`);
+  return path;
+}
+
+export async function addRedirects(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    const lines = required(form, "from", "Old addresses", 20_000).split("\n").map((line) => line.trim()).filter(Boolean);
+    if (lines.length > 100) throw new FormError("Add 100 addresses or fewer at a time.");
+    const from = [...new Set(lines.map(oldPath))];
+    const live = await livePaths(supabase);
+    const inUse = from.find((path) => live.includes(path));
+    if (inUse) throw new FormError(`${inUse} is a page on the website now, so it can’t lead somewhere else.`);
+    const to_path = await chosenPath(supabase, form, "to");
+    await supabase
+      .from("redirects")
+      .upsert(from.map((from_path) => ({ from_path, to_path })), { onConflict: "from_path" })
+      .throwOnError();
+    refreshSite();
+    return { ok: from.length === 1 ? "Old link is working" : `${from.length} old links are working` };
+  });
+}
+
+export async function deleteRedirect(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    await supabase.from("redirects").delete().eq("id", recordId(form)).throwOnError();
+    refreshSite();
+    return { ok: "Old link deleted" };
+  });
+}
+
+export async function saveSeoSettings(form: FormData) {
+  return asStaff(async ({ supabase }) => {
+    // People often paste the whole tag, so take the code out of it.
+    const code = (field: string) => /content\s*=\s*["']([^"']+)["']/i.exec(text(form, field))?.[1].trim() ?? text(form, field);
+    const values = {
+      google_verification: code("google_verification"),
+      bing_verification: code("bing_verification"),
+      analytics_id: text(form, "analytics_id").toUpperCase(),
+    };
+    if (values.google_verification && !/^[A-Za-z0-9_-]{20,100}$/.test(values.google_verification)) {
+      throw new FormError("That isn’t a Search Console code. Copy the whole HTML tag Google gives you.");
+    }
+    if (values.bing_verification && !/^[A-Za-z0-9]{16,64}$/.test(values.bing_verification)) {
+      throw new FormError("That isn’t a Bing code. Copy the whole meta tag Bing gives you.");
+    }
+    if (values.analytics_id && !/^G-[A-Z0-9]{4,20}$/.test(values.analytics_id)) {
+      throw new FormError("Enter a Google Analytics ID that starts with G-");
+    }
+    for (const [id, value] of Object.entries(values)) {
+      const { data } = await supabase.from("seo_settings").update({ value }).eq("id", id).select("id").throwOnError();
+      mustExist(data);
+    }
+    refreshSite();
+    return { ok: "Saved to the website" };
   });
 }

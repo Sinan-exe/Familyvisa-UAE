@@ -63,3 +63,26 @@ export type Quote = {
 
 export const labelOf = (choices: readonly Choice<string>[], id: string) =>
   choices.find((choice) => choice.id === id)?.label ?? id;
+
+export const TASK_KINDS = [
+  { id: "content", label: "Write or update an article" },
+  { id: "page", label: "Improve a page" },
+  { id: "backlink", label: "Link from another website" },
+  { id: "profile", label: "Google Business Profile and reviews" },
+  { id: "technical", label: "Technical" },
+  { id: "other", label: "Other" },
+] as const;
+
+export type SeoTask = {
+  id: number;
+  title: string;
+  kind: (typeof TASK_KINDS)[number]["id"];
+  url: string | null;
+  note: string | null;
+  due_on: string | null;
+  done_on: string | null;
+};
+
+/** No position means it wasn't in the first 100 results that day. */
+export type Rank = { checked_on: string; position: number | null };
+export type Keyword = { id: number; phrase: string; path: string; keyword_ranks: Rank[] };

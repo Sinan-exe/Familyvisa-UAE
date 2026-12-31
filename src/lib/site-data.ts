@@ -83,3 +83,22 @@ export const getPost = cache(async (slug: string) => {
     .throwOnError();
   return data;
 });
+
+export type SeoSettings = { google_verification: string; bing_verification: string; analytics_id: string };
+
+/** Codes from Google and Bing. Empty until someone sets them up. */
+export const getSeoSettings = cache(async () => {
+  const { data } = await publicClient().from("seo_settings").select("id, value").throwOnError();
+  return Object.fromEntries(data.map(({ id, value }) => [id, value])) as SeoSettings;
+});
+
+/** Where an old address should lead now, if the team set one. */
+export async function getRedirect(path: string) {
+  const { data } = await publicClient()
+    .from("redirects")
+    .select("to_path")
+    .eq("from_path", path)
+    .maybeSingle()
+    .throwOnError();
+  return data?.to_path as string | undefined;
+}
