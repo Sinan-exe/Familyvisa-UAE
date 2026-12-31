@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Calculator, MessageCircle } from "lucide-react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { TextMorph } from "torph/react";
-import { site } from "@/lib/site";
+import { useSiteData } from "@/components/site-data-provider";
+import { fill, GENERAL_QUESTION, VISA_PAGES, whatsappLink } from "@/lib/site";
 import { MEMBERS, type MemberId } from "./hero-data";
 import { StickerRow } from "./sticker-row";
 
@@ -44,7 +46,8 @@ function Highlight({
   );
 }
 
-export function Hero() {
+export function Hero({ intro }: { intro: string }) {
+  const data = useSiteData();
   const [selected, setSelected] = useState<MemberId>("spouse");
   const reduceMotion = useReducedMotion();
   const member = MEMBERS.find(({ id }) => id === selected)!;
@@ -93,7 +96,7 @@ export function Hero() {
             and a monthly salary <br className="sm:hidden" />
             from{" "}
             <Highlight
-              text={member.salary}
+              text={fill(member.salary, data)}
               stickers={["/stickers/money.webp"]}
               active="/stickers/money.webp"
             />
@@ -110,15 +113,13 @@ export function Hero() {
                 id === selected ? "" : "invisible opacity-0"
               }`}
             >
-              {note}
+              {fill(note, data)}
             </p>
           ))}
         </div>
 
         <p className="mx-auto mt-3 max-w-[50ch] text-[1.0625rem] leading-relaxed text-ink-soft text-pretty sm:text-lg">
-          We’ll help you sponsor a UAE family visa, from attested documents to
-          Emirates ID. Start by estimating the government fees, no{" "}
-          <span className="whitespace-nowrap">sign-up</span> needed.
+          {intro}
         </p>
 
         <div className="mx-auto mt-7 flex max-w-md flex-col gap-2 rounded-[1.75rem] border border-transparent bg-white p-2 shadow-(--shadow-panel) sm:w-fit sm:max-w-none sm:flex-row sm:rounded-full">
@@ -150,11 +151,24 @@ export function Hero() {
           </a>
         </div>
 
+        <p className="mt-6 text-[0.9375rem] text-ink-soft">
+          Read the full guide:{" "}
+          {VISA_PAGES.map(({ id, label, href }) => (
+            <Link
+              key={id}
+              href={href}
+              className="inline-flex min-h-11 items-center px-2 font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors duration-150 hover:decoration-ink"
+            >
+              {label}
+            </Link>
+          ))}
+        </p>
+
         <a
-          href={site.whatsappUrl}
+          href={whatsappLink(data.info.whatsapp, GENERAL_QUESTION)}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-ink-soft transition-colors duration-150 hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-ink-soft transition-colors duration-150 hover:text-ink"
         >
           <MessageCircle size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
           Have a question? Ask us on WhatsApp

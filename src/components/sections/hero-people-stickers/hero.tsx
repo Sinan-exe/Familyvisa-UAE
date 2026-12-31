@@ -5,7 +5,8 @@ import Image from "next/image";
 import { Calculator, MessageCircle } from "lucide-react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { TextMorph } from "torph/react";
-import { site } from "@/lib/site";
+import { useSiteData } from "@/components/site-data-provider";
+import { GENERAL_QUESTION, whatsappLink } from "@/lib/site";
 import { MEMBERS, type MemberId } from "./hero-data";
 import { StickerRow } from "./sticker-row";
 
@@ -45,6 +46,7 @@ function Highlight({
 }
 
 export function Hero() {
+  const { info } = useSiteData();
   const [selected, setSelected] = useState<MemberId>("spouse");
   const reduceMotion = useReducedMotion();
   const member = MEMBERS.find(({ id }) => id === selected)!;
@@ -152,7 +154,7 @@ export function Hero() {
         </div>
 
         <a
-          href={site.whatsappUrl}
+          href={whatsappLink(info.whatsapp, GENERAL_QUESTION)}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-4 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-ink-soft transition-colors duration-150 hover:text-ink"

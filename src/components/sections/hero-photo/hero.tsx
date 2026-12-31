@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Calculator, Check, MessageCircle } from "lucide-react";
-import { site } from "@/lib/site";
+import { useSiteData } from "@/components/site-data-provider";
+import { GENERAL_QUESTION, whatsappLink } from "@/lib/site";
 import { FamilyPhoto } from "./family-photo";
 import { MEMBERS, type MemberId } from "./hero-data";
 
 export function Hero() {
+  const { info } = useSiteData();
   const [selected, setSelected] = useState<MemberId>("spouse");
   const [touched, setTouched] = useState(false);
 
@@ -31,7 +33,7 @@ export function Hero() {
             <span className="whitespace-nowrap">sign-up</span> needed.
           </p>
           <a
-            href={site.whatsappUrl}
+            href={whatsappLink(info.whatsapp, GENERAL_QUESTION)}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg font-medium text-palm underline decoration-line decoration-2 underline-offset-[6px] transition-[text-decoration-color] duration-150 hover:decoration-palm"

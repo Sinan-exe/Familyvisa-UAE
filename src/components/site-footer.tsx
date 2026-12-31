@@ -1,46 +1,51 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
-import { site } from "@/lib/site";
+import { COMPANY, VISA_PAGES } from "@/lib/site";
+import { getPosts, getSiteData } from "@/lib/site-data";
 
 const COLUMNS: { title: string; external?: boolean; links: [label: string, href: string][] }[] = [
   {
     title: "Your family visa",
     links: [
-      ["Plan the dates", "#plan"],
-      ["Estimate the cost", "#calculator"],
-      ["Check your documents", "#documents"],
-      ["Renew a visa", "#renew-visa"],
+      ...VISA_PAGES.map(({ label, href }): [string, string] => [`${label} visa`, href]),
+      ["Renew a visa", "/#renew-visa"],
     ],
   },
   {
     title: "Good to know",
     links: [
-      ["Who does what", "#help"],
-      ["Google reviews", "#reviews"],
-      ["What if…", "#questions"],
+      ["Plan the dates", "/#plan"],
+      ["Estimate the cost", "/#calculator"],
+      ["Check your documents", "/#documents"],
+      ["Who does what", "/#help"],
+      ["Google reviews", "/#reviews"],
+      ["What if…", "/#questions"],
     ],
   },
   {
     title: "More from Arab First",
     external: true,
     links: [
-      ["Golden Visa", `${site.company.url}visa/golden`],
-      ["Employment visa", `${site.company.url}visa/employment`],
-      ["Investor visa", `${site.company.url}visa/investor`],
-      ["About the company", `${site.company.url}company/about`],
+      ["Golden Visa", `${COMPANY.url}visa/golden`],
+      ["Employment visa", `${COMPANY.url}visa/employment`],
+      ["Investor visa", `${COMPANY.url}visa/investor`],
+      ["About the company", `${COMPANY.url}company/about`],
     ],
   },
 ];
 
-const CONTACT = [
-  { label: "Call us", href: site.phone.href, icon: Phone },
-  { label: "Email us", href: `mailto:${site.email}`, icon: Mail },
-  { label: "Find our office on Google Maps", href: site.mapUrl, icon: MapPin, external: true },
-];
+export async function SiteFooter() {
+  const [{ info }, posts] = await Promise.all([getSiteData(), getPosts()]);
+  const phoneHref = `tel:${info.phone.replace(/[^+\d]/g, "")}`;
+  const CONTACT = [
+    { label: "Call us", href: phoneHref, icon: Phone },
+    { label: "Email us", href: `mailto:${info.email}`, icon: Mail },
+    { label: "Find our office on Google Maps", href: info.map_url, icon: MapPin, external: true },
+  ];
 
-export function SiteFooter() {
   return (
     <footer className="overflow-hidden bg-ink px-5 pt-16 pb-8 text-white sm:pt-24">
       <div className="mx-auto max-w-6xl">
@@ -57,6 +62,11 @@ export function SiteFooter() {
                       </FooterLink>
                     </li>
                   ))}
+                  {title === "Good to know" && posts.length > 0 && (
+                    <li>
+                      <FooterLink href="/blogs">Blog</FooterLink>
+                    </li>
+                  )}
                 </ul>
               </div>
             ))}
@@ -93,10 +103,10 @@ export function SiteFooter() {
 
             <div className="flex items-center justify-between rounded-full border border-white/10 bg-white/7 py-2 ps-6 pe-3">
               <a
-                href={site.phone.href}
+                href={phoneHref}
                 className="rounded-sm font-medium tabular-nums focus-visible:outline-white"
               >
-                {site.phone.label}
+                {info.phone}
               </a>
               <ul className="flex">
                 {CONTACT.map(({ label, href, icon: Icon, external }) => (
@@ -126,8 +136,8 @@ export function SiteFooter() {
         <div className="mt-8 grid gap-x-14 gap-y-5 border-t border-white/15 pt-6 text-sm leading-relaxed text-white/70 md:grid-cols-[1fr_auto]">
           <div className="max-w-[72ch] text-pretty">
             <p>
-              © familyvisauae.ae, the family visa service of {site.company.name}.{" "}
-              <span className="inline-block">{site.address}.</span>
+              © familyvisauae.ae, the family visa service of {COMPANY.name}.{" "}
+              <span className="inline-block">{info.address}.</span>
             </p>
             <p className="mt-2">
               We’re a private company, not a government website. UAE immigration decides every
@@ -136,12 +146,12 @@ export function SiteFooter() {
           </div>
           <ul className="flex gap-6">
             <li>
-              <FooterLink href={`${site.company.url}privacy-policy`} external>
+              <FooterLink href={`${COMPANY.url}privacy-policy`} external>
                 Privacy
               </FooterLink>
             </li>
             <li>
-              <FooterLink href={`${site.company.url}terms-of-service`} external>
+              <FooterLink href={`${COMPANY.url}terms-of-service`} external>
                 Terms
               </FooterLink>
             </li>
@@ -162,12 +172,12 @@ function FooterLink({
   children: ReactNode;
 }) {
   return (
-    <a
+    <Link
       href={href}
       {...(external && { target: "_blank", rel: "noopener noreferrer" })}
       className="inline-block py-1.5 text-white/90 underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white/50 focus-visible:outline-white"
     >
       {children}
-    </a>
+    </Link>
   );
 }

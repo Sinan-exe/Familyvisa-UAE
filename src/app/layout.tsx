@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // opsz gives headlines the Inter Display cut. Inter has no Arabic, so an Arabic version needs a second font.
@@ -10,9 +11,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Family Visa UAE | Requirements and Cost Calculator",
-  description:
-    "Check the salary and documents you need to sponsor your spouse, children or parents in the UAE, then estimate the government fees.",
+  metadataBase: new URL(SITE_URL),
+  title: "familyvisauae.ae",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

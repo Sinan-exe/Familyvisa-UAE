@@ -22,8 +22,8 @@ export const MEMBERS: Member[] = [
     sticker: "/stickers/couple.webp",
     need: "marriage certificate",
     needSticker: "/stickers/marriage-certificate.webp",
-    salary: "AED 4,000",
-    note: "Or AED 3,000 if your employer provides accommodation.",
+    salary: "AED {salary}",
+    note: "Or AED {salary_housed} if your employer provides accommodation.",
   },
   {
     id: "children",
@@ -31,7 +31,7 @@ export const MEMBERS: Member[] = [
     sticker: "/stickers/children.webp",
     need: "birth certificate",
     needSticker: "/stickers/birth-certificate.webp",
-    salary: "AED 4,000",
+    salary: "AED {salary}",
     note: "Sons up to 18, or 25 while studying. Daughters until they marry.",
   },
   {
@@ -40,7 +40,7 @@ export const MEMBERS: Member[] = [
     sticker: "/stickers/grandparents.webp",
     need: "two-bedroom home",
     needSticker: "/stickers/home.webp",
-    salary: "AED 10,000",
+    salary: "AED {salary_parents}",
     note: "For both parents, with proof that they depend on you.",
   },
 ];

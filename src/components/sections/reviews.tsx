@@ -1,9 +1,7 @@
 import Image from "next/image";
 import { Star } from "lucide-react";
-import { site } from "@/lib/site";
-
-// Rating and count read from the Google listing on 30 December 2026. Update them together.
-const RATING = { score: 4.6, count: 62 };
+import { COMPANY } from "@/lib/site";
+import { getSiteData } from "@/lib/site-data";
 
 // Word for word from the Google reviews of Arab First Business Consultants. An ellipsis marks a cut.
 const FEATURED = {
@@ -29,7 +27,9 @@ const REVIEWS = [
 const GLASS =
   "rounded-3xl border border-white/15 bg-ink/60 text-white backdrop-blur-xl backdrop-saturate-150";
 
-export function Reviews() {
+export async function Reviews() {
+  const { info } = await getSiteData();
+
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="px-5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl">
@@ -41,17 +41,17 @@ export function Reviews() {
             What people say on Google
           </h2>
           <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[1.0625rem] text-ink-soft">
-            <span className="text-2xl font-bold tracking-[-0.02em] text-ink">{RATING.score}</span>
+            <span className="text-2xl font-bold tracking-[-0.02em] text-ink">{info.rating}</span>
             <span aria-hidden className="relative block w-fit">
               <Stars className="text-line" />
               <span
                 className="absolute inset-y-0 left-0 overflow-hidden"
-                style={{ width: `${(RATING.score / 5) * 100}%` }}
+                style={{ width: `${(info.rating / 5) * 100}%` }}
               >
                 <Stars className="text-[#f0a92e]" />
               </span>
             </span>
-            <span>out of 5, from {RATING.count} reviews</span>
+            <span>out of 5, from {info.review_count} reviews</span>
           </p>
         </div>
 
@@ -89,10 +89,10 @@ export function Reviews() {
         </div>
 
         <p className="mx-auto mt-7 max-w-[62ch] text-center leading-relaxed text-pretty text-ink-soft">
-          familyvisauae.ae is the family visa service of {site.company.name}, so these cover the
+          familyvisauae.ae is the family visa service of {COMPANY.name}, so these cover the
           whole company.{" "}
           <a
-            href={site.mapUrl}
+            href={info.map_url}
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-palm underline decoration-palm/35 underline-offset-4 transition-colors duration-150 hover:text-palm-deep hover:decoration-palm-deep"

@@ -23,7 +23,9 @@ const passport = (whose: string): Doc => ({
 
 const PHOTO: Doc = { id: "photo", label: "A recent photo", note: "Passport size, on a white background." };
 
-export const DOCUMENTS: Record<MemberId, { yours: Doc[]; theirs: Doc[] }> = {
+type DocLists = Record<MemberId, { yours: Doc[]; theirs: Doc[] }>;
+
+export const DOCUMENTS: DocLists = {
   spouse: {
     yours: [...YOURS, TENANCY],
     theirs: [
@@ -52,6 +54,7 @@ export const DOCUMENTS: Record<MemberId, { yours: Doc[]; theirs: Doc[] }> = {
   parents: {
     yours: [
       ...YOURS,
+      { id: "bank", label: "Bank statements", note: "For the last 3 months." },
       {
         id: "tenancy-two",
         label: "Tenancy contract for two bedrooms",
@@ -66,6 +69,39 @@ export const DOCUMENTS: Record<MemberId, { yours: Doc[]; theirs: Doc[] }> = {
         label: "Your attested birth certificate",
         note: "It proves they are your parents.",
       },
+      { id: "dependency", label: "Proof they depend on you", note: "For example, records of money you send them." },
+    ],
+  },
+};
+
+const theirId = (whose: string): Doc => ({
+  id: "their-id",
+  label: `${whose} Emirates ID`,
+  note: "Front and back, even if it has expired.",
+});
+
+// Certificates were checked for the first visa, so renewals leave them out.
+// Confirm these lists with the team before launch.
+export const RENEWAL_DOCUMENTS: DocLists = {
+  spouse: {
+    yours: [...YOURS, TENANCY],
+    theirs: [passport("Their"), theirId("Their"), PHOTO],
+  },
+  children: {
+    yours: [...YOURS, TENANCY],
+    theirs: [
+      passport("Each child’s"),
+      theirId("Each child’s"),
+      PHOTO,
+      { id: "study", label: "Proof of study", note: "Only for sons aged 18 to 25." },
+    ],
+  },
+  parents: {
+    yours: DOCUMENTS.parents.yours,
+    theirs: [
+      passport("Each parent’s"),
+      theirId("Each parent’s"),
+      PHOTO,
       { id: "dependency", label: "Proof they depend on you", note: "For example, records of money you send them." },
     ],
   },

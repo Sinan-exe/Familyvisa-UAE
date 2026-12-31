@@ -1,0 +1,65 @@
+import type { MemberId } from "@/components/sections/hero-data";
+
+export type Choice<Id extends string> = { id: Id; label: string };
+
+export const LEAD_STATUSES = [
+  { id: "new", label: "New" },
+  { id: "contacted", label: "Contacted" },
+  { id: "quoted", label: "Quoted" },
+  { id: "won", label: "Won" },
+  { id: "lost", label: "Lost" },
+] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number]["id"];
+
+export const LEAD_SOURCES = [
+  { id: "website", label: "Website form" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "phone", label: "Phone call" },
+  { id: "walk-in", label: "Walk-in" },
+  { id: "referral", label: "Referral" },
+  { id: "other", label: "Other" },
+] as const;
+export type LeadSource = (typeof LEAD_SOURCES)[number]["id"];
+
+export type Lead = {
+  id: number;
+  created_at: string;
+  name: string;
+  phone: string;
+  bringing: MemberId[];
+  kind: "new" | "renewal";
+  message: string | null;
+  status: LeadStatus;
+  source: LeadSource;
+  follow_up_on: string | null;
+};
+
+export type LeadNote = { id: number; body: string; author: string; created_at: string };
+
+export const QUOTE_STATUSES = [
+  { id: "draft", label: "Draft" },
+  { id: "sent", label: "Sent" },
+  { id: "accepted", label: "Accepted" },
+  { id: "declined", label: "Declined" },
+] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number]["id"];
+
+export type QuoteItem = { label: string; each: number; count: number };
+
+export type Quote = {
+  id: number;
+  token: string;
+  enquiry_id: number | null;
+  customer_name: string;
+  customer_phone: string | null;
+  title: string;
+  items: QuoteItem[];
+  total: number;
+  note: string | null;
+  valid_until: string;
+  status: QuoteStatus;
+  created_at: string;
+};
+
+export const labelOf = (choices: readonly Choice<string>[], id: string) =>
+  choices.find((choice) => choice.id === id)?.label ?? id;

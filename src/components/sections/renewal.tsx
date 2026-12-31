@@ -6,13 +6,11 @@ import { CalendarPlus } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { downloadCalendar, formatFull, toDay, type Day } from "@/lib/days";
 import { useToday } from "@/lib/use-today";
-import { FEES, formatAed } from "./fees";
+import { useSiteData } from "@/components/site-data-provider";
+import { formatAed } from "./fees";
 
 /** Renewals are filed in the last 30 days before the visa runs out. */
 const WINDOW_DAYS = 30;
-
-const CHILD = FEES.emiratesId + FEES.residence;
-const ADULT = CHILD + FEES.medical;
 
 const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
@@ -22,7 +20,17 @@ function parse(value: string): Day | null {
   return year > 2000 ? toDay(year, month, date) : null;
 }
 
-export function Renewal() {
+/** `whose` turns it into the first step of a relative’s own page, where the cost is shown further down. */
+export function Renewal({
+  whose,
+  sticker = "/stickers/father-daughter.webp",
+}: {
+  whose?: string;
+  sticker?: string;
+}) {
+  const { fees } = useSiteData();
+  const child = fees.emiratesId + fees.residence;
+  const adult = child + fees.medical;
   const today = useToday();
   const [value, setValue] = useState("");
   const expiry = parse(value);
@@ -31,23 +39,30 @@ export function Renewal() {
   const start = known ? expiry - WINDOW_DAYS : 0;
   const later = known && start > today;
 
+  const what = whose ? `my ${whose} visa` : "a family visa";
   const message = known
-    ? `Hello! I’d like to renew a family visa that ${left < 0 ? "expired" : "expires"} on ${formatFull(expiry)}. What do you need from me?`
-    : "Hello! I’d like to renew a family visa. What do you need from me?";
+    ? `Hello! I’d like to renew ${what} that ${left < 0 ? "expired" : "expires"} on ${formatFull(expiry)}. What do you need from me?`
+    : `Hello! I’d like to renew ${what}. What do you need from me?`;
 
   return (
-    <section id="renew-visa" aria-labelledby="renew-title" className="scroll-mt-6 px-5 pb-20 sm:pb-28">
+    <section id="renew-visa" aria-labelledby="renew-title" className={`scroll-mt-6 px-5 pb-20 sm:pb-28 ${whose ? "pt-24 sm:pt-32" : ""}`}>
       <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 overflow-hidden rounded-[1.75rem] bg-[#fdeed6] p-7 sm:rounded-[2.25rem] sm:p-14 lg:grid-cols-2">
         <div>
           <h2
             id="renew-title"
             className="text-[clamp(1.875rem,4.4vw,3.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-balance"
           >
-            Already here? Don’t let it run out.
+            {whose ? "When should you start?" : "Already here? Don’t let it run out."}
           </h2>
           <p className="mt-4 max-w-[44ch] text-[1.0625rem] leading-relaxed text-pretty text-ink-soft sm:text-lg">
-            Renewing takes 3 to 5 working days. It costs AED {formatAed(CHILD)} for a child, or AED{" "}
-            {formatAed(ADULT)} for anyone 18 or over, plus our AED {FEES.service} service charge.
+            {whose ? (
+              "Tell us when the visa runs out. We’ll give you the date renewals open and a reminder for your calendar."
+            ) : (
+              <>
+                Renewing takes 3 to 5 working days. It costs AED {formatAed(child)} for a child, or AED{" "}
+                {formatAed(adult)} for anyone 18 or over, plus our AED {fees.service} service charge.
+              </>
+            )}
           </p>
           <label htmlFor="expiry" className="mt-8 block font-medium">
             When does their visa expire?
@@ -105,7 +120,7 @@ export function Renewal() {
             </>
           ) : (
             <Image
-              src="/stickers/father-daughter.webp"
+              src={sticker}
               alt=""
               width={560}
               height={560}

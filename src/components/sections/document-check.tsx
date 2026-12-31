@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Segmented } from "@/components/segmented";
 import { WhatsAppButton } from "@/components/whatsapp-button";
-import { DOCUMENTS, type Doc } from "./documents";
+import { DOCUMENTS, RENEWAL_DOCUMENTS, type Doc } from "./documents";
 import { MEMBERS, type MemberId } from "./hero-data";
 
 const HOLDING: Record<MemberId, string> = {
@@ -13,11 +13,12 @@ const HOLDING: Record<MemberId, string> = {
   parents: "/stickers/holding-home.webp",
 };
 
-export function DocumentCheck() {
-  const [who, setWho] = useState<MemberId>("spouse");
+/** `only` fixes the list to one relative, for that relative’s own page. */
+export function DocumentCheck({ only, renewing = false }: { only?: MemberId; renewing?: boolean }) {
+  const [who, setWho] = useState<MemberId>(only ?? "spouse");
   const [have, setHave] = useState<ReadonlySet<string>>(new Set());
 
-  const { yours, theirs } = DOCUMENTS[who];
+  const { yours, theirs } = (renewing ? RENEWAL_DOCUMENTS : DOCUMENTS)[who];
   const all = [...yours, ...theirs];
   const missing = all.filter(({ id }) => !have.has(id));
   const ready = all.length - missing.length;
@@ -31,10 +32,10 @@ export function DocumentCheck() {
   }
 
   const message = missing.length
-    ? `Hello! I’m preparing a family visa for my ${who}. I’m still missing: ${missing
+    ? `Hello! I’m preparing a family visa ${renewing ? "renewal " : ""}for my ${who}. I’m still missing: ${missing
         .map(({ label }) => label.toLowerCase())
         .join(", ")}. Can you help?`
-    : `Hello! I have all the documents for my ${who}’s family visa. Can you check them and start the application?`;
+    : `Hello! I have all the documents ${renewing ? "to renew the family visa" : "for the family visa"} of my ${who}. Can you check them and start the application?`;
 
   const group = (title: string, docs: Doc[]) => (
     <fieldset>
@@ -80,7 +81,9 @@ export function DocumentCheck() {
               Tick them off. Phone photos are fine to start with.
             </p>
           </div>
-          <Segmented legend="Who is it for?" name="documents-for" options={MEMBERS} value={who} onChange={setWho} />
+          {!only && (
+            <Segmented legend="Who is it for?" name="documents-for" options={MEMBERS} value={who} onChange={setWho} />
+          )}
         </div>
 
         <div className="mt-10 grid gap-x-14 gap-y-10 md:grid-cols-2">
@@ -109,7 +112,7 @@ export function DocumentCheck() {
             </p>
           </div>
           <WhatsAppButton message={message}>
-            {missing.length === 0 ? "Start my application" : "Get help with these"}
+            {missing.length === 0 ? renewing ? "Start my renewal" : "Start my application" : "Get help with these"}
           </WhatsAppButton>
         </div>
       </div>

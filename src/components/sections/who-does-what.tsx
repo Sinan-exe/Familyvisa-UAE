@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
-import { FEES } from "./fees";
+import { getSiteData } from "@/lib/site-data";
 
 type Job = { label: string; note?: string; icon: LucideIcon; tilt: string };
 
@@ -30,7 +30,9 @@ const OURS: Job[] = [
   { label: "Chase delays and fix mistakes", icon: LifeBuoy, tilt: "-rotate-1" },
 ];
 
-export function WhoDoesWhat() {
+export async function WhoDoesWhat() {
+  const { fees } = await getSiteData();
+
   return (
     <section id="help" aria-labelledby="help-title" className="px-5 pt-4 pb-20 sm:pb-28">
       <div className="mx-auto max-w-6xl">
@@ -69,7 +71,7 @@ export function WhoDoesWhat() {
             Hand us the paperwork
           </WhatsAppButton>
           <p className="max-w-[56ch] text-[0.9375rem] leading-relaxed text-pretty text-ink-soft">
-            Our service charge is a fixed AED {FEES.service} per application, on top of the visa fees.
+            Our service charge is a fixed AED {fees.service} per application, on top of the visa fees.
             Attestation and translation are quoted separately.
           </p>
         </div>

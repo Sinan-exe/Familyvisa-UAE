@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { TextMorph } from "torph/react";
+import { useSiteData } from "@/components/site-data-provider";
 import { Segmented } from "@/components/segmented";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { formatAed, receiptFor, totalOf, type Family } from "./fees";
@@ -28,12 +29,13 @@ const PLACES = [
 const MORPH = { duration: 300, ease: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
 export function CostReceipt() {
+  const { fees } = useSiteData();
   const [family, setFamily] = useState<Family>({ spouse: 1, under18: 0, over18: 0, parents: 0 });
   const [kind, setKind] = useState<"new" | "renewal">("new");
   const [place, setPlace] = useState<"outside" | "inside">("outside");
   const [hasFile, setHasFile] = useState(false);
 
-  const lines = receiptFor({ family, kind, inside: place === "inside", hasFile });
+  const lines = receiptFor({ family, kind, inside: place === "inside", hasFile }, fees);
   const total = formatAed(totalOf(lines));
 
   const who = PEOPLE.filter(({ id }) => family[id] > 0)

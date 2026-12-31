@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { site } from "@/lib/site";
+import { GENERAL_QUESTION, VISA_PAGES, whatsappLink } from "@/lib/site";
+import { getSiteData } from "@/lib/site-data";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const { info } = await getSiteData();
+
   return (
     <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 md:px-8">
       <Link href="/" className="flex items-center gap-2.5 rounded-lg">
@@ -21,21 +24,20 @@ export function SiteHeader() {
 
       <nav aria-label="Main" className="flex items-center gap-1">
         {[
-          ["New visa", "#plan"],
-          ["Cost", "#calculator"],
-          ["Documents", "#documents"],
-          ["Renew visa", "#renew-visa"],
+          ...VISA_PAGES.map(({ label, href }) => [label, href]),
+          ["Cost", "/#calculator"],
+          ["Renew visa", "/#renew-visa"],
         ].map(([label, href]) => (
-          <a
+          <Link
             key={href}
             href={href}
             className="hidden rounded-lg px-4 py-2.5 text-[0.9375rem] text-ink-soft transition-colors duration-150 hover:text-ink md:block"
           >
             {label}
-          </a>
+          </Link>
         ))}
         <a
-          href={site.whatsappUrl}
+          href={whatsappLink(info.whatsapp, GENERAL_QUESTION)}
           target="_blank"
           rel="noopener noreferrer"
           className="ms-2 flex min-h-11 items-center gap-2 rounded-xl bg-white/75 ps-3.5 pe-4 max-[22.5rem]:pe-3.5 text-[0.9375rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-white active:scale-[0.97]"
