@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Quotes" };
 const PAGE_SIZE = 25;
 
 export default async function Quotes({ searchParams }: PageProps<"/admin/quotes">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("customers");
   const params = await searchParams;
   const status = QUOTE_STATUSES.find(({ id }) => id === params.status)?.id;
   const page = Math.max(1, Math.min(10_000, Math.floor(Number(params.page)) || 1));

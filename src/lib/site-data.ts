@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { steadyFetch } from "./supabase/fetch";
 import { fill, type Fees, type Info, type PageContent, type SiteData } from "./site";
 
 /** Reads what any visitor may see. It has no cookies, so pages that use it stay static. */
@@ -9,7 +10,7 @@ export const publicClient = () =>
   createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: steadyFetch } },
   );
 
 // These throw when the database can't be reached. Next.js then keeps serving the

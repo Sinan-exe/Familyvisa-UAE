@@ -9,7 +9,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "SEO" };
 
 export default async function PageCheck() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const [pages, keywords, ranks, tasks, settings] = await Promise.all([
     getSiteData().then((site) => getSeoPages(supabase, site)),
     supabase.from("keywords").select("id, phrase, path").throwOnError(),

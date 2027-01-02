@@ -15,7 +15,7 @@ const TONES = { up: "text-palm-deep", down: "text-danger", same: "text-ink-soft"
 const place = (position: number | null) => (position === null ? "Not in the top 100" : `Number ${position}`);
 
 export default async function Keywords() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const [{ data }, pages] = await Promise.all([
     supabase
       .from("keywords")

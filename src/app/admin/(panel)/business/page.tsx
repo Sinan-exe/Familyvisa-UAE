@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Business info" };
 type Setting = { id: string; section: string; label: string; hint: string | null; kind: "text" | "number"; value: string };
 
 export default async function BusinessInfo() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const { data } = await supabase.from("settings").select("*").order("position").throwOnError();
   const settings = data as Setting[];
   const sections = [...new Set(settings.map(({ section }) => section))];

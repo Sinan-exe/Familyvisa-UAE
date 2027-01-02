@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { SiteData } from "@/lib/site";
 import { useAdminForm } from "./admin-form";
 import { SeoFields } from "./seo-fields";
+import { Spinner } from "./spinner";
 import { Field, inputClass, Panel, quietButton, Select } from "./ui";
 
 export type PostDraft = {
@@ -52,8 +53,8 @@ function PictureButton({ children, onDone }: { children: string; onDone: (url: s
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
-      <label className={`${quietButton} has-focus-visible:outline-2 has-focus-visible:outline-palm ${state.busy ? "opacity-50" : ""}`}>
-        <ImagePlus size={18} aria-hidden />
+      <label aria-busy={state.busy} className={`${quietButton} has-focus-visible:outline-2 has-focus-visible:outline-palm `}>
+        {state.busy ? <Spinner /> : <ImagePlus size={18} aria-hidden />}
         {state.busy ? "Uploading…" : children}
         <input
           type="file"

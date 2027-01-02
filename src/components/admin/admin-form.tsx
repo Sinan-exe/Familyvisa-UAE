@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { ActionResult, FormAction } from "@/lib/admin/form";
+import { Spinner } from "./spinner";
 import { primaryButton } from "./ui";
 
 const FormContext = createContext({ dirty: false, pending: false, touch: () => {} });
@@ -101,7 +102,8 @@ export function AdminForm({
         <div
           className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${sticky ? "sticky bottom-0 z-10 -mx-5 border-t border-line bg-paper px-5 py-3 sm:-mx-8 sm:px-8" : ""}`}
         >
-          <button type="submit" disabled={pending} className={primaryButton}>
+          <button type="submit" disabled={pending} aria-busy={pending} className={primaryButton}>
+            {pending && <Spinner />}
             {pending ? working : submit}
           </button>
           <p role="status" className="text-[0.9375rem] text-ink-soft">

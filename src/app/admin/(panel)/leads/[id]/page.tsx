@@ -16,7 +16,7 @@ import { whatsappLink } from "@/lib/site";
 export const metadata: Metadata = { title: "Lead" };
 
 export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("customers");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
 

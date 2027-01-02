@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { LeadList } from "@/components/admin/lead-parts";
 import { Pager } from "@/components/admin/pager";
+import { SearchButton } from "@/components/admin/spinner";
 import { StatusTabs } from "@/components/admin/status-tabs";
-import { Empty, inputClass, PageHeading, primaryButton, quietButton } from "@/components/admin/ui";
+import { Empty, inputClass, PageHeading, primaryButton } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/auth";
 import { LEAD_STATUSES, type Lead } from "@/lib/admin/types";
 
@@ -11,7 +13,7 @@ export const metadata: Metadata = { title: "Leads" };
 const PAGE_SIZE = 25;
 
 export default async function Leads({ searchParams }: PageProps<"/admin/leads">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("customers");
   const params = await searchParams;
   const status = LEAD_STATUSES.find(({ id }) => id === params.status)?.id;
   // These characters have a meaning in the filter below, so they can't be searched for.
@@ -40,7 +42,7 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <StatusTabs base="/admin/leads" options={LEAD_STATUSES} current={status} query={search} />
-        <form action="/admin/leads" className="flex w-full gap-2 sm:w-auto">
+        <Form action="/admin/leads" className="flex w-full gap-2 sm:w-auto">
           {status && <input type="hidden" name="status" value={status} />}
           <input
             type="search"
@@ -51,8 +53,8 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
             placeholder="Name or phone"
             className={inputClass}
           />
-          <button type="submit" className={quietButton}>Search</button>
-        </form>
+          <SearchButton />
+        </Form>
       </div>
 
       {leads.length > 0 ? (

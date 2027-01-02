@@ -6,7 +6,7 @@ export const inputClass =
   "block w-full min-h-11 rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base placeholder:text-ink-faint transition-[border-color] duration-150 hover:border-ink/40 focus-visible:border-palm focus-visible:outline-offset-0";
 
 const button =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4.5 text-[0.9375rem] font-medium transition-[background-color,scale,opacity] duration-150 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4.5 text-[0.9375rem] font-medium transition-[background-color,scale,opacity] duration-150 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 aria-busy:cursor-progress aria-busy:opacity-80!";
 export const primaryButton = `${button} bg-palm text-white hover:bg-palm-deep`;
 export const quietButton = `${button} bg-mist text-ink hover:bg-highlight`;
 

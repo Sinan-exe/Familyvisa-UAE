@@ -6,7 +6,7 @@ import { MEMBERS } from "@/components/sections/hero-data";
 import { dubaiDate } from "@/lib/dates";
 import { cleanPath, TOKENS, type Faq } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
-import { getStaff, requireStaff } from "./auth";
+import { homeFor, requireStaff } from "./auth";
 import {
   choice,
   date,
@@ -19,14 +19,17 @@ import {
   text,
   type ActionResult,
 } from "./form";
-import { LEAD_SOURCES, LEAD_STATUSES, QUOTE_STATUSES, TASK_KINDS, type QuoteItem } from "./types";
+import { LEAD_SOURCES, LEAD_STATUSES, MIN_PASSWORD, QUOTE_STATUSES, ROLES, TASK_KINDS, type Area, type QuoteItem } from "./types";
 
-type Staff = NonNullable<Awaited<ReturnType<typeof getStaff>>>;
+type Staff = Awaited<ReturnType<typeof requireStaff>>;
 
-/** Checks the person is staff, then turns anything that goes wrong into a message. */
-async function asStaff(work: (staff: Staff) => Promise<ActionResult>): Promise<ActionResult> {
+/** Checks the person may use this area, then turns anything that goes wrong into a message. */
+async function asStaff(
+  area: Area | undefined,
+  work: (staff: Staff) => Promise<ActionResult>,
+): Promise<ActionResult> {
   try {
-    return await work(await requireStaff());
+    return await work(await requireStaff(area));
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof FormError) return { error: error.message };
@@ -61,7 +64,7 @@ export async function signIn(form: FormData): Promise<ActionResult> {
 
   const { data: staff, error: staffError } = await supabase
     .from("staff")
-    .select("name")
+    .select("role")
     .eq("user_id", data.user.id)
     .maybeSingle();
   if (staffError || !staff) {
@@ -70,13 +73,88 @@ export async function signIn(form: FormData): Promise<ActionResult> {
       ? { error: "Signing in isn’t working right now. Try again in a minute." }
       : { error: "This account isn’t on the staff list, so it can’t open the admin panel." };
   }
-  redirect("/admin");
+  redirect(homeFor(staff.role));
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
   redirect("/admin/login");
+}
+
+/** Changes your own password. Other devices are signed out. */
+export async function changePassword(form: FormData) {
+  return asStaff(undefined, async ({ supabase, email }) => {
+    const current = form.get("current");
+    const password = form.get("password");
+    if (typeof current !== "string" || !current) throw new FormError("Enter your current password.");
+    if (typeof password !== "string" || password.length < MIN_PASSWORD) {
+      throw new FormError(`Use a password of ${MIN_PASSWORD} characters or more.`);
+    }
+    if (password === current) throw new FormError("The new password is the same as the current one.");
+
+    const check = await supabase.auth.signInWithPassword({ email, password: current });
+    if (check.error?.code === "invalid_credentials") throw new FormError("Your current password isn’t right.");
+    if (check.error?.status === 429) throw new FormError("Too many tries. Wait a few minutes and try again.");
+    if (check.error) throw check.error;
+
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error?.code === "weak_password") throw new FormError("That password is too easy to guess. Use a longer one.");
+    if (error?.code === "validation_failed") throw new FormError("Use a password of 72 characters or fewer.");
+    if (error) throw error;
+    return { ok: "Password changed" };
+  });
+}
+
+// Staff
+
+/** Logins are managed by the Edge Function in supabase/functions/staff, which has the secret key. */
+async function staffLogin(supabase: Staff["supabase"], body: Record<string, FormDataEntryValue | null>) {
+  const { data, error } = await supabase.functions.invoke<ActionResult>("staff", { body });
+  if (error) throw error;
+  if (data?.error) throw new FormError(data.error);
+  revalidatePath("/admin/staff", "layout");
+}
+
+export async function addStaff(form: FormData) {
+  return asStaff("staff", async ({ supabase }) => {
+    await staffLogin(supabase, {
+      action: "add",
+      name: required(form, "name", "Name", 100),
+      email: required(form, "email", "Email", 254),
+      role: choice(form, "role", ROLES),
+      password: form.get("password"),
+    });
+    return { ok: "Added" };
+  });
+}
+
+export async function updateStaff(form: FormData) {
+  return asStaff("staff", async ({ supabase }) => {
+    const { data } = await supabase
+      .from("staff")
+      .update({ name: required(form, "name", "Name", 100), role: choice(form, "role", ROLES) })
+      .eq("user_id", text(form, "id"))
+      .select("user_id")
+      .throwOnError();
+    mustExist(data);
+    revalidatePath("/admin/staff", "layout");
+    return { ok: "Saved" };
+  });
+}
+
+export async function setStaffPassword(form: FormData) {
+  return asStaff("staff", async ({ supabase }) => {
+    await staffLogin(supabase, { action: "password", id: text(form, "id"), password: form.get("password") });
+    return { ok: "Password changed" };
+  });
+}
+
+export async function removeStaff(form: FormData) {
+  return asStaff("staff", async ({ supabase }) => {
+    await staffLogin(supabase, { action: "remove", id: text(form, "id") });
+    redirect("/admin/staff");
+  });
 }
 
 // Leads
@@ -101,7 +179,7 @@ function leadFields(form: FormData) {
 }
 
 export async function createLead(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     const { data } = await supabase.from("enquiries").insert(leadFields(form)).select("id").single().throwOnError();
     revalidatePath("/admin", "layout");
     redirect(`/admin/leads/${data.id}`);
@@ -109,7 +187,7 @@ export async function createLead(form: FormData) {
 }
 
 export async function updateLead(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     const { data } = await supabase
       .from("enquiries")
       .update(leadFields(form))
@@ -123,7 +201,7 @@ export async function updateLead(form: FormData) {
 }
 
 export async function deleteLead(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     await supabase.from("enquiries").delete().eq("id", recordId(form)).throwOnError();
     revalidatePath("/admin", "layout");
     redirect("/admin/leads");
@@ -131,7 +209,7 @@ export async function deleteLead(form: FormData) {
 }
 
 export async function addNote(form: FormData) {
-  return asStaff(async ({ supabase, name }) => {
+  return asStaff("customers", async ({ supabase, name }) => {
     await supabase
       .from("lead_notes")
       .insert({ enquiry_id: recordId(form), body: required(form, "body", "Note", 4000), author: name })
@@ -142,7 +220,7 @@ export async function addNote(form: FormData) {
 }
 
 export async function deleteNote(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     await supabase.from("lead_notes").delete().eq("id", recordId(form)).throwOnError();
     revalidatePath("/admin", "layout");
     return { ok: "Note deleted" };
@@ -192,7 +270,7 @@ function quoteFields(form: FormData) {
 }
 
 export async function createQuote(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     const { data } = await supabase
       .from("quotes")
       .insert({ ...quoteFields(form), enquiry_id: text(form, "enquiry_id") ? recordId(form, "enquiry_id") : null })
@@ -205,7 +283,7 @@ export async function createQuote(form: FormData) {
 }
 
 export async function updateQuote(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     const { data } = await supabase
       .from("quotes")
       .update({ ...quoteFields(form), status: choice(form, "status", QUOTE_STATUSES) })
@@ -220,7 +298,7 @@ export async function updateQuote(form: FormData) {
 
 /** Opens the customer’s link. A draft becomes sent, and its lead becomes quoted. */
 export async function markQuoteSent(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     const { data } = await supabase
       .from("quotes")
       .update({ status: "sent" })
@@ -243,7 +321,7 @@ export async function markQuoteSent(form: FormData) {
 }
 
 export async function deleteQuote(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("customers", async ({ supabase }) => {
     await supabase.from("quotes").delete().eq("id", recordId(form)).throwOnError();
     revalidatePath("/admin", "layout");
     redirect("/admin/quotes");
@@ -253,7 +331,7 @@ export async function deleteQuote(form: FormData) {
 // Website
 
 export async function savePrices(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const { data: fees } = await supabase.from("fees").select("id, label, amount").throwOnError();
     const changed = fees.flatMap(({ id, label, amount }) => {
       const next = text(form, id).replaceAll(",", "");
@@ -293,7 +371,7 @@ function settingValue(id: string, label: string, kind: string, raw: string) {
 }
 
 export async function saveSettings(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const { data: settings } = await supabase.from("settings").select("id, label, kind, value").throwOnError();
     const changed = settings.flatMap(({ id, label, kind, value }) => {
       const next = settingValue(id, label, kind, text(form, id));
@@ -329,7 +407,7 @@ function faqList(form: FormData, field: string): Faq[] {
 }
 
 export async function savePage(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     // A page only shows the fields it uses, so save only the ones that were sent.
     const fields: Record<string, string | Faq[] | null> = {
       seo_title: checkTokens(required(form, "seo_title", "Title", 200)),
@@ -367,7 +445,7 @@ async function moveAddress(supabase: Staff["supabase"], from: string, to: string
 }
 
 export async function savePost(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const publish = text(form, "status") === "published";
     const slug = text(form, "slug").toLowerCase();
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) {
@@ -415,7 +493,7 @@ export async function savePost(form: FormData) {
 }
 
 export async function deletePost(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     await supabase.from("posts").delete().eq("id", recordId(form)).throwOnError();
     refreshSite();
     redirect("/admin/blog");
@@ -440,7 +518,7 @@ async function chosenPath(supabase: Staff["supabase"], form: FormData, field: st
 }
 
 export async function addKeyword(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const phrase = required(form, "phrase", "Keyword", 100).replace(/\s+/g, " ");
     if (phrase.length < 2) throw new FormError("Enter a longer keyword.");
     const { error } = await supabase.from("keywords").insert({ phrase, path: await chosenPath(supabase, form, "path") });
@@ -452,7 +530,7 @@ export async function addKeyword(form: FormData) {
 }
 
 export async function deleteKeyword(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     await supabase.from("keywords").delete().eq("id", recordId(form)).throwOnError();
     revalidatePath("/admin/seo", "layout");
     return { ok: "Keyword deleted" };
@@ -461,7 +539,7 @@ export async function deleteKeyword(form: FormData) {
 
 /** Saves the positions that were filled in. Empty ones are left alone. */
 export async function savePositions(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const checked_on = date(form, "checked_on", "Checked on");
     if (!checked_on) throw new FormError("Choose the day you checked.");
     if (checked_on > dubaiDate()) throw new FormError("The day you checked can’t be in the future.");
@@ -481,7 +559,7 @@ export async function savePositions(form: FormData) {
 }
 
 export async function addTask(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const url = optional(form, "url", "Link", 500);
     if (url && !/^https?:\/\/\S+$/.test(url)) throw new FormError("Paste the whole link, starting with https://");
     await supabase
@@ -501,7 +579,7 @@ export async function addTask(form: FormData) {
 }
 
 export async function finishTask(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const { data } = await supabase
       .from("seo_tasks")
       .update({ done_on: text(form, "undo") ? null : dubaiDate() })
@@ -515,7 +593,7 @@ export async function finishTask(form: FormData) {
 }
 
 export async function deleteTask(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     await supabase.from("seo_tasks").delete().eq("id", recordId(form)).throwOnError();
     revalidatePath("/admin/seo", "layout");
     return { ok: "Task deleted" };
@@ -534,7 +612,7 @@ function oldPath(line: string) {
 }
 
 export async function addRedirects(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     const lines = required(form, "from", "Old addresses", 20_000).split("\n").map((line) => line.trim()).filter(Boolean);
     if (lines.length > 100) throw new FormError("Add 100 addresses or fewer at a time.");
     const from = [...new Set(lines.map(oldPath))];
@@ -552,7 +630,7 @@ export async function addRedirects(form: FormData) {
 }
 
 export async function deleteRedirect(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     await supabase.from("redirects").delete().eq("id", recordId(form)).throwOnError();
     refreshSite();
     return { ok: "Old link deleted" };
@@ -560,7 +638,7 @@ export async function deleteRedirect(form: FormData) {
 }
 
 export async function saveSeoSettings(form: FormData) {
-  return asStaff(async ({ supabase }) => {
+  return asStaff("website", async ({ supabase }) => {
     // People often paste the whole tag, so take the code out of it.
     const code = (field: string) => /content\s*=\s*["']([^"']+)["']/i.exec(text(form, field))?.[1].trim() ?? text(form, field);
     const values = {

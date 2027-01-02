@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LinkSpinner } from "./spinner";
 
 const TABS = [
   ["Page check", "/admin/seo"],
@@ -20,9 +21,10 @@ export function SeoTabs() {
           key={href}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="flex min-h-11 items-center rounded-lg px-3.5 text-[0.9375rem] text-ink-soft transition-[background-color,color] duration-150 hover:bg-mist hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-medium aria-[current=page]:text-white"
+          className="relative flex min-h-11 items-center rounded-lg px-3.5 text-[0.9375rem] text-ink-soft transition-[background-color,color] duration-150 hover:bg-mist hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-medium aria-[current=page]:text-white"
         >
           {label}
+          <LinkSpinner />
         </Link>
       ))}
     </nav>

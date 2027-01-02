@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/dates";
 export const metadata: Metadata = { title: "Blog" };
 
 export default async function Blog() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const { data } = await supabase
     .from("posts")
     .select("id, title, slug, status, updated_at")

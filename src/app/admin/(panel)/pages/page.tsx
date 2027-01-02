@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates";
 export const metadata: Metadata = { title: "Pages" };
 
 export default async function Pages() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const { data } = await supabase.from("pages").select("path, name, seo_title, updated_at").order("path").throwOnError();
 
   return (

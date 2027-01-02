@@ -10,7 +10,7 @@ import { dubaiDate, formatDate } from "@/lib/dates";
 export const metadata: Metadata = { title: "Today" };
 
 export default async function Today() {
-  const { supabase, name } = await requireStaff();
+  const { supabase, name } = await requireStaff("customers");
   const today = dubaiDate();
 
   const [due, fresh, waiting, ...counts] = await Promise.all([

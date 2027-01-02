@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkSpinner } from "./spinner";
 import { quietButton } from "./ui";
 
 export function withParams(base: string, params: Record<string, string | undefined>) {
@@ -14,8 +15,8 @@ export function Pager({ base, params, page, pages }: { base: string; params: Rec
         Page {page} of {pages}
       </p>
       <div className="flex gap-2">
-        {page > 1 && <Link href={withParams(base, { ...params, page: String(page - 1) })} className={quietButton}>Newer</Link>}
-        {page < pages && <Link href={withParams(base, { ...params, page: String(page + 1) })} className={quietButton}>Older</Link>}
+        {page > 1 && <Link href={withParams(base, { ...params, page: String(page - 1) })} className={`${quietButton} relative`}>Newer<LinkSpinner /></Link>}
+        {page < pages && <Link href={withParams(base, { ...params, page: String(page + 1) })} className={`${quietButton} relative`}>Older<LinkSpinner /></Link>}
       </div>
     </nav>
   );

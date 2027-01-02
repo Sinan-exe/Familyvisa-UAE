@@ -13,7 +13,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Edit page" };
 
 export default async function EditPage({ params }: PageProps<"/admin/pages/[slug]">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const { slug } = await params;
   const path = slug === "home" ? "/" : `/${slug}`;
   const [{ data: page }, site] = await Promise.all([

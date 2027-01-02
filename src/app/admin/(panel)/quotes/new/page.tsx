@@ -11,7 +11,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Write a quote" };
 
 export default async function NewQuote({ searchParams }: PageProps<"/admin/quotes/new">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("customers");
   const leadId = Number((await searchParams).lead);
   const [{ fees }, lead] = await Promise.all([
     getSiteData(),

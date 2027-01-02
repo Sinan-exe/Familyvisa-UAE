@@ -8,6 +8,7 @@ import { QUOTE_STATUSES, type Quote, type QuoteItem } from "@/lib/admin/types";
 import { formatDate } from "@/lib/dates";
 import { formatAed, whatsappLink, type Fees } from "@/lib/site";
 import { useAdminForm } from "./admin-form";
+import { Spinner } from "./spinner";
 import { Field, inputClass, Panel, primaryButton, quietButton, Select } from "./ui";
 
 const PEOPLE: { id: keyof Family; label: string }[] = [
@@ -223,13 +224,17 @@ export function SendQuote({ quote, link }: { quote: Quote; link: string }) {
   const { dirty, pending } = useAdminForm();
   const [message, setMessage] = useState<string>();
   const [copied, setCopied] = useState(false);
-  const wait = dirty || pending;
+  const [sending, setSending] = useState<"whatsapp" | "copy">();
+  const unsaved = dirty || pending;
+  const wait = unsaved || Boolean(sending);
 
-  const send = async () => {
+  const send = async (from: "whatsapp" | "copy") => {
     if (quote.status !== "draft") return;
+    setSending(from);
     const data = new FormData();
     data.set("id", String(quote.id));
     const result = await markQuoteSent(data).catch(() => ({ error: "x" }));
+    setSending(undefined);
     if (result.error) setMessage("The link isn’t open to the customer yet. Set the status to Sent and save.");
   };
   const copy = async () => {
@@ -240,7 +245,7 @@ export function SendQuote({ quote, link }: { quote: Quote; link: string }) {
     } catch {
       setMessage(`Copy this link: ${link}`);
     }
-    await send();
+    await send("copy");
   };
 
   const text = `Hello ${quote.customer_name}, here is your quote for ${quote.title}: AED ${formatAed(quote.total)}, valid until ${formatDate(quote.valid_until)}.\n${link}`;
@@ -248,25 +253,26 @@ export function SendQuote({ quote, link }: { quote: Quote; link: string }) {
   return (
     <Panel
       title="Send it"
-      text={wait ? "Save your changes first, so the customer sees the latest version." : quote.status === "draft" ? "Sending or copying the link opens it to the customer and marks the quote as sent." : "The customer’s link always shows the last saved version."}
+      text={unsaved ? "Save your changes first, so the customer sees the latest version." : quote.status === "draft" ? "Sending or copying the link opens it to the customer and marks the quote as sent." : "The customer’s link always shows the last saved version."}
     >
       <div className="flex flex-wrap gap-2">
         {quote.customer_phone && (
           <a
-            href={wait ? undefined : whatsappLink(quote.customer_phone, text)}
+            href={unsaved ? undefined : whatsappLink(quote.customer_phone, text)}
             aria-disabled={wait || undefined}
+            aria-busy={sending === "whatsapp"}
             role="link"
             target="_blank"
             rel="noopener noreferrer"
-            onClick={wait ? undefined : send}
+            onClick={unsaved ? undefined : () => send("whatsapp")}
             className={primaryButton}
           >
-            <MessageCircle size={18} aria-hidden />
+            {sending === "whatsapp" ? <Spinner /> : <MessageCircle size={18} aria-hidden />}
             Send on WhatsApp
           </a>
         )}
-        <button type="button" disabled={wait} onClick={copy} className={quietButton}>
-          {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+        <button type="button" disabled={wait} aria-busy={sending === "copy"} onClick={copy} className={quietButton}>
+          {sending === "copy" ? <Spinner /> : copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
           {copied ? "Copied" : "Copy link"}
         </button>
         {quote.status !== "draft" && (

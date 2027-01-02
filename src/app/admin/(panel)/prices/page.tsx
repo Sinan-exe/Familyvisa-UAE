@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/admin/auth";
 export const metadata: Metadata = { title: "Prices" };
 
 export default async function Prices() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const { data } = await supabase.from("fees").select("id, label, hint, amount").order("position").throwOnError();
 
   return (

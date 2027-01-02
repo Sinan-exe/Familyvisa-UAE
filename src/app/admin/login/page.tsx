@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { AdminForm } from "@/components/admin/admin-form";
 import { Field, inputClass } from "@/components/admin/ui";
 import { signIn } from "@/lib/admin/actions";
-import { getStaff } from "@/lib/admin/auth";
+import { getStaff, homeFor } from "@/lib/admin/auth";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function Login() {
-  if (await getStaff()) redirect("/admin");
+  const staff = await getStaff();
+  if (staff) redirect(homeFor(staff.role));
 
   return (
     <main className="planner-sky flex flex-1 items-center justify-center px-5 py-12">

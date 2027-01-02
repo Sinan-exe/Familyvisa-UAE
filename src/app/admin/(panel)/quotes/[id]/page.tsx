@@ -15,7 +15,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Quote" };
 
 export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id]">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("customers");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
 

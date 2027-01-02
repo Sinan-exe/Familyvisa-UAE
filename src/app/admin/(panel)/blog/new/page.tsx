@@ -9,7 +9,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Write an article" };
 
 export default async function NewPost() {
-  await requireStaff();
+  await requireStaff("website");
   return (
     <div className="max-w-3xl">
       <PageHeading title="Write an article" back={{ href: "/admin/blog", label: "Blog" }} />

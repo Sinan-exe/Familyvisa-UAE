@@ -12,7 +12,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Edit article" };
 
 export default async function EditPost({ params }: PageProps<"/admin/blog/[id]">) {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const [{ data: post }, site] = await Promise.all([

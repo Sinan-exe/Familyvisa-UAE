@@ -2,6 +2,20 @@ import type { MemberId } from "@/components/sections/hero-data";
 
 export type Choice<Id extends string> = { id: Id; label: string };
 
+/** What each role opens. The database enforces the same rules in private.can(). */
+export const ROLES = [
+  { id: "sales", label: "Sales", text: "Leads and quotes", areas: ["customers"] },
+  { id: "editor", label: "Website editor", text: "Prices, business info, pages, blog and SEO", areas: ["website"] },
+  { id: "admin", label: "Admin", text: "Everything, including staff", areas: ["customers", "website", "staff"] },
+] as const;
+export type Role = (typeof ROLES)[number]["id"];
+export type Area = "customers" | "website" | "staff";
+export const canOpen = (role: Role, area: Area) =>
+  ROLES.some(({ id, areas }) => id === role && (areas as readonly Area[]).includes(area));
+
+export type StaffMember = { user_id: string; name: string; email: string; role: Role };
+export const MIN_PASSWORD = 10;
+
 export const LEAD_STATUSES = [
   { id: "new", label: "New" },
   { id: "contacted", label: "Contacted" },

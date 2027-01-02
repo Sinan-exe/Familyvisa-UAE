@@ -10,7 +10,7 @@ import { getSiteData } from "@/lib/site-data";
 export const metadata: Metadata = { title: "Old links" };
 
 export default async function OldLinks() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const [{ data }, pages] = await Promise.all([
     supabase.from("redirects").select("id, from_path, to_path").order("from_path").throwOnError(),
     getSiteData().then((site) => getSeoPages(supabase, site)),

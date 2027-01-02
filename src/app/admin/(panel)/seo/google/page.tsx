@@ -17,7 +17,7 @@ const TOOLS = [
 ];
 
 export default async function GoogleSetup() {
-  await requireStaff();
+  await requireStaff("website");
   const settings = await getSeoSettings();
 
   return (

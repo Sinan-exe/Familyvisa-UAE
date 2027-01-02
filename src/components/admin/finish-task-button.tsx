@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { finishTask } from "@/lib/admin/actions";
+import { Spinner } from "./spinner";
 import { quietButton } from "./ui";
 
 export function FinishTaskButton({ id, done, title }: { id: number; done: boolean; title: string }) {
@@ -24,7 +25,8 @@ export function FinishTaskButton({ id, done, title }: { id: number; done: boolea
 
   return (
     <>
-      <button type="button" disabled={pending} onClick={save} className={quietButton}>
+      <button type="button" disabled={pending} aria-busy={pending} onClick={save} className={quietButton}>
+        {pending && <Spinner />}
         {pending ? "Saving…" : done ? "Not done yet" : "Mark as done"}
         <span className="sr-only">: {title}</span>
       </button>

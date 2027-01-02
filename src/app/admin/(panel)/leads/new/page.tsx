@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/admin/auth";
 export const metadata: Metadata = { title: "Add a lead" };
 
 export default async function NewLead() {
-  await requireStaff();
+  await requireStaff("customers");
   return (
     <div className="max-w-2xl">
       <PageHeading title="Add a lead" text="For people who called, walked in or messaged you." back={{ href: "/admin/leads", label: "Leads" }} />

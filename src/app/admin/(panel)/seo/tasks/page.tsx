@@ -11,7 +11,7 @@ import { dubaiDate, formatDate } from "@/lib/dates";
 export const metadata: Metadata = { title: "SEO tasks" };
 
 export default async function Tasks() {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireStaff("website");
   const [open, done] = await Promise.all([
     supabase.from("seo_tasks").select("*").is("done_on", null).order("due_on", { nullsFirst: false }).order("id").limit(200).throwOnError(),
     supabase.from("seo_tasks").select("*").not("done_on", "is", null).order("done_on", { ascending: false }).order("id", { ascending: false }).limit(100).throwOnError(),
